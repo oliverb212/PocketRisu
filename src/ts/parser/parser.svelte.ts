@@ -1085,7 +1085,7 @@ export async function ParseMarkdown(
 
 const trimPurifyConfig = {
     ADD_TAGS: ["iframe", "style", "risu-style", "x-em", 'annotation', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'msup', 'msub', 'mfrac', 'msqrt'],
-    ADD_ATTR: ["allow", "allowfullscreen", "frameborder", "scrolling", "risu-ctrl" ,"risu-btn", 'risu-form', 'risu-trigger', 'risu-mark', 'risu-id', 'x-hl-lang', 'x-hl-text', 'data-inlay-id', 'data-inlay-type', 'data-inlay-pending'],
+    ADD_ATTR: ["allow", "allowfullscreen", "frameborder", "scrolling", "risu-ctrl" ,"risu-btn", 'risu-form', 'risu-trigger', 'risu-mark', 'risu-id', 'risu-change-var-name', 'risu-change-var-value', 'risu-change-var-mode', 'risu-onboarding-action', 'x-hl-lang', 'x-hl-text', 'data-inlay-id', 'data-inlay-type', 'data-inlay-pending'],
 }
 
 // LRU cache for DOMPurify + decodeStyle results.
@@ -1109,6 +1109,11 @@ export function trimMarkdown(data:string){
     }
     trimCache.set(cacheKey, cached)
     return cached
+}
+
+/** Parses creator-authored onboarding HTML through the regular chat parser and sanitizer. */
+export async function parseOnboardingHTML(data: string, char: character, chatID = -1): Promise<string> {
+    return await ParseMarkdown(data, char, 'normal', chatID)
 }
 
 function trimMarkdownUncached(data:string){

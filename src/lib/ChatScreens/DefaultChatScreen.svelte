@@ -2,7 +2,7 @@
     import { getActiveHypaV3Preset } from "src/ts/process/memory/memoryPresets";
 
     import Suggestion from './Suggestion.svelte';
-    import { CameraIcon, ChevronUpIcon, ChevronDownIcon, ChevronsUpIcon, ChevronsDownIcon, DatabaseIcon, GlobeIcon, ImagePlusIcon, LanguagesIcon, Laugh, MenuIcon, MicOffIcon, PackageIcon, Plus, RefreshCcwIcon, ReplyIcon, Send, StepForwardIcon, XIcon, BrainIcon, ArrowDown, ZapIcon, Maximize2, Minimize2 } from "@lucide/svelte";
+    import { CameraIcon, ChevronUpIcon, ChevronDownIcon, ChevronsUpIcon, ChevronsDownIcon, CompassIcon, DatabaseIcon, GlobeIcon, ImagePlusIcon, LanguagesIcon, Laugh, MenuIcon, MicOffIcon, PackageIcon, Plus, RefreshCcwIcon, ReplyIcon, Send, StepForwardIcon, XIcon, BrainIcon, ArrowDown, ZapIcon, Maximize2, Minimize2 } from "@lucide/svelte";
     import ShDropdownMenu from 'src/lib/UI/GUI/ShDropdownMenu.svelte';
     import ShDropdownMenuTrigger from 'src/lib/UI/GUI/ShDropdownMenuTrigger.svelte';
     import ShDropdownMenuContent from 'src/lib/UI/GUI/ShDropdownMenuContent.svelte';
@@ -42,6 +42,9 @@ import { isMobile } from 'src/ts/platform'
     import Chats from './Chats.svelte';
     import Button from '../UI/GUI/Button.svelte';
     import PluginDefinedIcon from '../Others/PluginDefinedIcon.svelte';
+    import OnboardingModal from '../Others/OnboardingModal.svelte';
+    import { getActiveOnboarding, isOnboardingPending } from 'src/ts/onboarding';
+    import { parseOnboardingHTML } from 'src/ts/parser/parser.svelte';
 
     const loadPlaygroundMenu = () => import('../Playground/PlaygroundMenu.svelte').then(m => m.default);
 
@@ -83,6 +86,46 @@ import { isMobile } from 'src/ts/platform'
     let currentCharacter = $derived(DBState.db.characters[$selectedCharID])
     let currentChatSlot = $derived(currentCharacter?.chats[currentCharacter.chatPage])
     let currentChatReady = $derived(!!currentChatSlot && !currentChatSlot._placeholder)
+    const activeOnboarding = $derived(getActiveOnboarding(currentCharacter))
+    const onboardingPending = $derived(
+        currentChatReady && isOnboardingPending(currentCharacter, currentChatSlot as ChatData | undefined)
+    )
+    const onboardingKey = $derived(`${currentCharacter?.chaId ?? ''}:${currentChatSlot?.id || currentCharacter?.chatPage || ''}`)
+    let showOnboarding = $state(false)
+    let dismissedOnboardingKey = $state('')
+    let floatingOnboardingHTML = $state('')
+    let floatingHTMLSeq = 0
+
+    $effect(() => {
+        const key = onboardingKey
+        const pending = onboardingPending
+        if (!pending) {
+            showOnboarding = false
+            dismissedOnboardingKey = ''
+        } else if (dismissedOnboardingKey !== key) {
+            showOnboarding = true
+        }
+    })
+
+    $effect(() => {
+        const html = activeOnboarding?.floatingButtonHTML ?? ''
+        const char = currentCharacter
+        const seq = ++floatingHTMLSeq
+        floatingOnboardingHTML = ''
+        if (!html.trim() || !char) return
+        void parseOnboardingHTML(html, char, char.chatPage).then((rendered) => {
+            if (seq === floatingHTMLSeq) floatingOnboardingHTML = rendered
+        })
+    })
+
+    function openOnboarding() {
+        showOnboarding = true
+    }
+
+    function closeOnboarding() {
+        showOnboarding = false
+        dismissedOnboardingKey = onboardingKey
+    }
     let currentChat = $derived(currentChatReady ? currentChatSlot.message : [])
     let currentChatFmIndex = $derived(currentChatReady ? (currentChatSlot.fmIndex ?? -1) : -1)
 
@@ -1100,6 +1143,11 @@ import { isMobile } from 'src/ts/platform'
                             {/snippet}
                         </ShDropdownMenuTrigger>
                         <ShDropdownMenuContent side="top" align="start" class="min-w-48 max-h-[70vh] overflow-y-auto">
+                            {#if activeOnboarding}
+                                <ShDropdownMenuItem onSelect={openOnboarding}>
+                                    <CompassIcon /><span>{language.onboarding}</span>
+                                </ShDropdownMenuItem>
+                            {/if}
                             {#if DBState.db.characters[$selectedCharID].ttsMode === 'webspeech' || DBState.db.characters[$selectedCharID].ttsMode === 'elevenlab'}
                                 <ShDropdownMenuItem onSelect={() => stopTTS()}>
                                     <MicOffIcon /><span>{language.ttsStop}</span>
@@ -1399,6 +1447,17 @@ import { isMobile } from 'src/ts/platform'
         }}>
             {@render composerCluster()}
 
+            {#if onboardingPending}
+                <button
+                    type="button"
+                    class="mx-4 my-2 flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-left text-sm text-textcolor hover:bg-primary/20"
+                    onclick={openOnboarding}
+                >
+                    <span>{language.onboardingPendingBanner}</span>
+                    <CompassIcon size={18} class="shrink-0" />
+                </button>
+            {/if}
+
             {#if chatPanelStore.length > 0}
                 <div class="mx-4 my-2 flex flex-col gap-2">
                     {#each chatPanelStore as panel (panel.id)}
@@ -1506,6 +1565,29 @@ import { isMobile } from 'src/ts/platform'
 
     {/if}
 </div>
+
+{#if activeOnboarding?.floatingButton}
+    <div
+        class="fixed bottom-20 right-4 z-40 cursor-pointer rounded-full shadow-lg"
+        role="button"
+        tabindex="0"
+        aria-label={language.onboarding}
+        onclick={openOnboarding}
+        onkeydown={(event) => { if (event.key === 'Enter' || event.key === ' ') openOnboarding(); }}
+    >
+        {#if floatingOnboardingHTML}
+            {@html floatingOnboardingHTML}
+        {:else}
+            <span class="flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-white hover:bg-primary/90">
+                <CompassIcon size={18} />{language.onboarding}
+            </span>
+        {/if}
+    </div>
+{/if}
+
+{#if showOnboarding && activeOnboarding}
+    <OnboardingModal onclose={closeOnboarding} />
+{/if}
 
 {#if additionalFloatingActionButtons.length > 0}
     <div class="fixed top-4 right-4 flex flex-col gap-3 z-50">

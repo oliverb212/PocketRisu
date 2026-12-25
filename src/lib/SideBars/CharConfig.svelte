@@ -37,6 +37,7 @@ import ShButton from "../UI/GUI/ShButton.svelte";
     import { exportCharacterPackage, importPackageToCharacter } from "src/ts/characterPackage";
     import { confirmDeleteAllRegex, exportRegex, importRegex } from "src/ts/process/scripts";
     import SliderInput from "../UI/GUI/SliderInput.svelte";
+    import OnboardingEditor from "./OnboardingEditor.svelte";
 
     let iconRemoveMode = $state(false)
     let pkgIncludeCharacter = $state(true)
@@ -448,6 +449,10 @@ import ShButton from "../UI/GUI/ShButton.svelte";
         placeholder={getAuthorNoteDefaultText()}
     />
     <span class="text-textcolor2 mb-6 text-sm">{tokens.localNote} {language.tokens}</span>
+    {#if currentCharacter.type === 'character'}
+        <h3 class="mt-4 text-lg font-semibold">{language.onboarding}</h3>
+        <OnboardingEditor />
+    {/if}
 
 {:else if licensed === 'private'}
     <span>You are not allowed</span>

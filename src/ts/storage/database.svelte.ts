@@ -2313,6 +2313,8 @@ export interface Chat{
      * (default). The greeting lives on the character, not in `message`, so this
      * cannot reuse the message-level `disabled` flag. */
     firstMessageDisabled?:boolean
+    /** Whether this chat has completed or skipped the character's onboarding. */
+    onboardingDone?:boolean
     hypaV3Data?:SerializableHypaV3Data
     folderId?:string
     lastDate?:number
@@ -2370,7 +2372,7 @@ export interface OnboardingQuestion{
 /**
  * A creator-defined set of choices shown before a chat starts (upstream card
  * spec, `extensions.risuai.onboarding`). PocketRisu keeps the data through
- * card import/export but does not show it yet.
+ * card import/export and renders it before chat begins.
  */
 export interface CharacterOnboarding{
     enabled:boolean
@@ -2381,6 +2383,9 @@ export interface CharacterOnboarding{
     html?:string
     /** Also shows a floating button on the chat screen that opens the onboarding. */
     floatingButton?:boolean
+    floatingButtonHTML?:string
+    /** Removes the default modal chrome so custom HTML can provide its own actions. */
+    fullCustomHTML?:boolean
 }
 
 export interface ChatFolder{
